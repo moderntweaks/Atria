@@ -4,7 +4,7 @@
 
 This is [Modern Tweaks](https://mtweak.dev/)'s fork of **[ren7995/Atria](https://github.com/ren7995/Atria)**, by ren7995, through [CySxL's fork](https://github.com/CySxL/Atria) for iOS 16 and 17, which this one starts from. All credit for the tweak goes to its authors; this fork only makes it work on iOS 27. It was tried on iOS 27.2.1 in [Carryseed](https://carryseed.com/) on an iPhone 14 and an iPhone Duo.
 
-Get it from the package source **https://mtweak.dev/repo/** (rootless), or build it with Theos: `make package THEOS_PACKAGE_SCHEME=rootless FINALPACKAGE=1`. More: https://mtweak.dev/tweaks/atria/
+Get it from the package source **https://mtweak.dev/repo/** (rootless and RootHide), or build it with Theos: `make package THEOS_PACKAGE_SCHEME=rootless FINALPACKAGE=1`, or for RootHide with [RootHide's Theos](https://github.com/roothide/theos) and `THEOS_PACKAGE_SCHEME=roothide`. More: https://mtweak.dev/tweaks/atria/
 
 What this fork changes:
 
