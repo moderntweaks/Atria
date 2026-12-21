@@ -228,6 +228,11 @@ typedef struct SBRootFolderViewMetrics {
 - (void)onSpringboardLaunched;
 - (NSUInteger)indexOfListView:(SBIconListView *)target;
 - (SBRootFolderView *)rootFolderView;
+// YES for a layout provider of a screen other than the device's own on a device that is not
+// an iPad, such as an iPhone Duo's unfolded screen: it is laid out like an iPad's, and the rows
+// and columns set for the phone screen do not fit it, so iOS's own grid is kept there.
+- (BOOL)keepsNativeGridForLayoutProvider:(id)provider;
+- (BOOL)keepsNativeGridForListView:(SBIconListView *)listView;
 - (NSArray<SBIconListView *> *)allRootListViews;
 - (NSString *)prefixForListView:(SBIconListView *)target;
 - (SBIconListView *)currentListView;

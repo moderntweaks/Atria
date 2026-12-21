@@ -480,10 +480,35 @@ static NSString *ARILibraryPodName(void) {
 %end
 %end
 
+// iOS 26 and later ask the icon manager whether an item of the menu may act, and no longer
+// call +[SBIconView activateShortcut:withBundleIdentifier:forIconView:]: Atria's items act here.
+%group ShortcutActivation
+%hook SBHIconManager
+- (BOOL)iconView:(SBIconView *)iconView shouldActivateApplicationShortcutItem:(SBSApplicationShortcutItem *)item atIndex:(NSUInteger)index {
+	NSString *prefix = @"me.lau.atria.edit.";
+	if(ARIIsLibraryCategoryShortcut([item type])) {
+		NSString *bundleID = [iconView respondsToSelector:@selector(applicationBundleIdentifierForShortcuts)] ? [iconView performSelector:@selector(applicationBundleIdentifierForShortcuts)] : nil;
+		ARIHandleLibraryCategoryShortcut([item type], bundleID, iconView);
+		return NO;
+	}
+	if([[item type] hasPrefix:prefix]) {
+		NSString *loc = [[item type] stringByReplacingOccurrencesOfString:prefix withString:@""];
+		[[ARIEditManager sharedInstance] toggleEditView:YES withTargetLocation:loc];
+		return NO;
+	}
+	return %orig;
+}
+%end
+%end
+
 %ctor {
 	if([[ARITweakManager sharedInstance] isEnabled]) {
 		ARILog(@"Loading hooks from %s", __FILE__);
 		%init();
+		if([objc_getClass("SBHIconManager") instancesRespondToSelector:@selector(iconView:shouldActivateApplicationShortcutItem:atIndex:)]
+			&& ![objc_getClass("SBIconView") respondsToSelector:@selector(activateShortcut:withBundleIdentifier:forIconView:)]) {
+			%init(ShortcutActivation);
+		}
 
 		if(objc_getClass("SBIconLabelAccessoryView")) %init(LabelOffset);
 		if(ARILibraryPodIconClass()) %init(LibraryPodLabel);

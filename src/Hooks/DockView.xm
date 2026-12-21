@@ -1,3 +1,4 @@
+#import <objc/runtime.h>
 //
 // Created by ren7995 on 2021-04-25 12:49:45
 // Copyright (c) 2021 ren7995. All rights reserved.
@@ -195,6 +196,27 @@ static BOOL ARIOverridesFloatingDockDefault(NSString *key) {
 
 static __weak SBFloatingDockView *presentedFloatingDockView;
 
+// The floating dock's background: -backgroundView until iOS 18; since iOS 26 (iPad, and iPhone
+// Duo unfolded) there is no such method, so it is the view in an ivar whose name says background.
+static UIView *ARIFloatingDockBackgroundView(SBFloatingDockView *dock) {
+    if([dock respondsToSelector:@selector(backgroundView)]) return dock.backgroundView;
+    for(Class cls = [dock class]; cls && cls != [UIView class]; cls = class_getSuperclass(cls)) {
+        unsigned int count = 0;
+        Ivar *ivars = class_copyIvarList(cls, &count);
+        UIView *found = nil;
+        for(unsigned int i = 0; i < count && !found; i++) {
+            const char *name = ivar_getName(ivars[i]);
+            const char *type = ivar_getTypeEncoding(ivars[i]);
+            if(!name || !type || type[0] != '@' || !strcasestr(name, "background")) continue;
+            id value = object_getIvar(dock, ivars[i]);
+            if([value isKindOfClass:[UIView class]]) found = value;
+        }
+        free(ivars);
+        if(found) return found;
+    }
+    return nil;
+}
+
 %hook SBFloatingDockView
 %property (nonatomic, assign) BOOL _atriaWroteBackgroundOpacity;
 %property (nonatomic, assign) BOOL _atriaMovedPod;
@@ -221,7 +243,7 @@ static __weak SBFloatingDockView *presentedFloatingDockView;
     float alpha = [[ARITweakManager sharedInstance] floatValueForKey:@"dock_bg"];
     if(alpha == 1 && !self._atriaWroteBackgroundOpacity) return;
     self._atriaWroteBackgroundOpacity = alpha != 1;
-    self.backgroundView.layer.opacity = alpha;
+    ARIFloatingDockBackgroundView(self).layer.opacity = alpha;
 }
 
 - (void)didMoveToSuperview {

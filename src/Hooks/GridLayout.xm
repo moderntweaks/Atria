@@ -83,6 +83,7 @@ static struct SBHIconGridSizeClassSizes generateGridSizeClassSizes(double cols, 
 	}
 
 	if(!IsLocationRoot(self._atriaLocation)) return;
+	if([manager keepsNativeGridForListView:[self _atriaListView]]) return;
 
 	struct SBHIconGridSize gridSize = [self gridSize];
 	// Get the number of columns and rows for the associated list view
@@ -106,7 +107,13 @@ static struct SBHIconGridSizeClassSizes generateGridSizeClassSizes(double cols, 
 
 - (struct SBHIconGridSize)gridSize {
 	if(!self._atriaLocation) {
-		struct SBHIconGridSize size = { .height = 0x7FFF, .width = 0x7FFF };
+		// Room for every icon even if each were a 4x4 widget. A 0x7FFF x 0x7FFF grid made iOS 26 and
+		// later walk about a billion cells for the temporary model built when an icon is lifted.
+		struct SBHIconGridSize size = %orig;
+		if(size.width <= 0) size.width = 4;
+		NSUInteger needed = ([[self icons] count] * 16 + size.width - 1) / size.width + 1;
+		if(needed > 0x7FFF) needed = 0x7FFF;
+		if((NSUInteger)size.height < needed) size.height = (short)needed;
 		return size;
 	}
 	// If location is already set, size should have been modified as needed

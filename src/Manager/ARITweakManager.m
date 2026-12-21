@@ -1,3 +1,4 @@
+#import <objc/message.h>
 //
 // Created by ren7995 on 2021-04-25 12:49:07
 // Copyright (c) 2021 ren7995. All rights reserved.
@@ -499,6 +500,7 @@ static inline id ARIScalar(id value) {
 
     void (^updateVisibleIcons)(BOOL finished) = ^void(BOOL finished) {
         SBIconListView *current = [self currentListView];
+        if([self keepsNativeGridForListView:current]) return;
         // Update visible columns and rows for current list view. Otherwise, SB doesn't
         // update this until we start scrolling
         if([current respondsToSelector:@selector(setVisibleColumnRange:)])
@@ -1015,6 +1017,21 @@ static SBIconListView *ARIFindDockListView(UIView *view, NSInteger depth) {
 
 - (BOOL)doesCustomConfigForListViewExist:(SBIconListView *)listView {
     return [[self _perPageListViews] containsObject:[self prefixForListView:listView]];
+}
+
+- (BOOL)keepsNativeGridForLayoutProvider:(id)provider {
+    if(_deviceIPad || !provider) return NO;
+    Class cls = [provider class];
+    if(![provider respondsToSelector:@selector(screenType)] || ![cls respondsToSelector:@selector(currentDeviceScreenType)])
+        return NO;
+    unsigned long long screenType = ((unsigned long long (*)(id, SEL))objc_msgSend)(provider, @selector(screenType));
+    unsigned long long deviceType = ((unsigned long long (*)(id, SEL))objc_msgSend)(cls, @selector(currentDeviceScreenType));
+    return screenType != deviceType;
+}
+
+- (BOOL)keepsNativeGridForListView:(SBIconListView *)listView {
+    if(![listView respondsToSelector:@selector(layoutProvider)]) return NO;
+    return [self keepsNativeGridForLayoutProvider:((id (*)(id, SEL))objc_msgSend)(listView, @selector(layoutProvider))];
 }
 
 + (UIInterfaceOrientation)currentDeviceOrientation {

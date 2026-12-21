@@ -19,4 +19,13 @@ ifeq ($(THEOS_PACKAGE_SCHEME),roothide)
 AtriaPrefs_LDFLAGS += -lroothide
 endif
 
+# RootHide's Theos names the scheme in a macro; Theos does not, so it is named here.
+ifeq ($(THEOS_PACKAGE_SCHEME),roothide)
+AtriaPrefs_CFLAGS += -DTHEOS_PACKAGE_SCHEME_ROOTHIDE
+else ifeq ($(THEOS_PACKAGE_SCHEME),rootless)
+AtriaPrefs_CFLAGS += -DTHEOS_PACKAGE_SCHEME_ROOTLESS
+else
+AtriaPrefs_CFLAGS += -DTHEOS_PACKAGE_SCHEME_ROOTFUL
+endif
+
 include $(THEOS_MAKE_PATH)/bundle.mk

@@ -153,8 +153,13 @@ static BOOL ARIRootLayoutInputsUnchanged(SBIconListView *listView, ARIListLayout
 		inputs.showBackground = isInRootViews && [manager boolValueForKey:@"showBackground"];
 		inputs.disableTapGesture = [manager boolValueForKey:@"disableTapGesture"];
 		inputs.bounds = self.bounds.size;
-		inputs.cols = [manager gridValueForKey:@"hs_columns" forListView:self];
-		inputs.rows = [manager gridValueForKey:@"hs_rows" forListView:self];
+		if([manager keepsNativeGridForListView:self]) {
+			inputs.cols = orig.layoutConfiguration.numberOfPortraitColumns;
+			inputs.rows = orig.layoutConfiguration.numberOfPortraitRows;
+		} else {
+			inputs.cols = [manager gridValueForKey:@"hs_columns" forListView:self];
+			inputs.rows = [manager gridValueForKey:@"hs_rows" forListView:self];
+		}
 		// Offset moves the whole page
 		inputs.topOffset = [manager floatValueForKey:@"hs_offset_top" forListView:self];
 		inputs.leftOffset = [manager floatValueForKey:@"hs_offset_left" forListView:self];
@@ -191,10 +196,12 @@ static BOOL ARIRootLayoutInputsUnchanged(SBIconListView *listView, ARIListLayout
 		SBIconListGridLayoutConfiguration *config = [orig.layoutConfiguration copy];
 
 		// Set number of columns/rows, inverting for landscape
-		[config setNumberOfPortraitColumns:inputs.cols];
-		[config setNumberOfPortraitRows:inputs.rows];
-		[config setNumberOfLandscapeColumns:inputs.rows];
-		[config setNumberOfLandscapeRows:inputs.cols];
+		if(![manager keepsNativeGridForListView:self]) {
+			[config setNumberOfPortraitColumns:inputs.cols];
+			[config setNumberOfPortraitRows:inputs.rows];
+			[config setNumberOfLandscapeColumns:inputs.rows];
+			[config setNumberOfLandscapeRows:inputs.cols];
+		}
 
 		// Set layout insets
 		UIEdgeInsets origPortrait = config.portraitLayoutInsets;
@@ -358,6 +365,7 @@ static BOOL ARIRootLayoutInputsUnchanged(SBIconListView *listView, ARIListLayout
 	SBIconListFlowExtendedLayout *orig = %orig;
 	// We override the original class for root, unless we are the subclass
 	ARITweakManager *manager = [ARITweakManager sharedInstance];
+	if([manager keepsNativeGridForLayoutProvider:self]) return orig;
 	if(IsLocationRoot(location) && ![self isMemberOfClass:ARIAppLibraryProviderClass()]) {
 		NSUInteger cols = [manager gridValueForKey:@"hs_columns" forListView:nil];
 		NSUInteger rows = [manager gridValueForKey:@"hs_rows" forListView:nil];

@@ -1,6 +1,6 @@
 Package: com.cysxl.atria
 Name: Atria
-Version: 1.9.3
+Version: 1.9.3+mt1
 Architecture: iphoneos-arm
 Depends: firmware (>= 15.0), mobilesubstrate, preferenceloader
 Conflicts: me.lau.atria, com.irepo.boxy4, me.kritanta.homepluspro
@@ -19,6 +19,9 @@ Description: A fork of ren7995's Atria.
  * export & import your settings.
  * support roothide.
 Author: ren7995, CySxL
-Maintainer: CySxL
-Icon: https://cysxl.github.io/icons/com.cysxl.atria.png
+Maintainer: Modern Tweaks
+Icon: https://mtweak.dev/tweaks/atria/icon.png
 Section: Tweaks
+Homepage: https://mtweak.dev/tweaks/atria/
+Depiction: https://mtweak.dev/tweaks/atria/
+SileoDepiction: https://mtweak.dev/tweaks/atria/sileo.json
