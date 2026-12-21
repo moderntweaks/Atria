@@ -6,6 +6,7 @@
 #import "Shared.h"
 #import "../Manager/ARITweakManager.h"
 #import <objc/runtime.h>
+#import <objc/message.h>
 #import <substrate.h>
 
 ARI_CACHED_CLASS(ARIWidgetIconClass, "SBWidgetIcon")
@@ -58,6 +59,16 @@ static struct SBHIconGridSizeClassSizes generateGridSizeClassSizes(double cols, 
 	return sizes;
 }
 
+// A list model of a folder (not the Home Screen's root) is never given a location, since its list
+// view is not one of the root's. Without this, the stand-ins for a model not placed yet applied
+// to folders for good, and a folder's icon on the Home Screen showed no small icons.
+static BOOL ARIModelIsInPlainFolder(SBIconListModel *model) {
+	if(![model respondsToSelector:@selector(folder)]) return NO;
+	id folder = ((id (*)(id, SEL))objc_msgSend)(model, @selector(folder));
+	Class root = objc_getClass("SBRootFolder");
+	return folder && root && ![folder isKindOfClass:root];
+}
+
 // List model hook
 %hook SBIconListModel
 %property (nonatomic, strong) NSString *_atriaLocation;
@@ -106,7 +117,7 @@ static struct SBHIconGridSizeClassSizes generateGridSizeClassSizes(double cols, 
 }
 
 - (struct SBHIconGridSize)gridSize {
-	if(!self._atriaLocation) {
+	if(!self._atriaLocation && !ARIModelIsInPlainFolder(self)) {
 		// Room for every icon even if each were a 4x4 widget. A 0x7FFF x 0x7FFF grid made iOS 26 and
 		// later walk about a billion cells for the temporary model built when an icon is lifted.
 		struct SBHIconGridSize size = %orig;
@@ -122,7 +133,7 @@ static struct SBHIconGridSizeClassSizes generateGridSizeClassSizes(double cols, 
 
 - (NSUInteger)maxNumberOfIcons {
 	// Fix icon limit
-	if(!self._atriaLocation) {
+	if(!self._atriaLocation && !ARIModelIsInPlainFolder(self)) {
 		// This is done so that icons are not pushed off the page
 		return NSUIntegerMax;
 	}
@@ -131,7 +142,7 @@ static struct SBHIconGridSizeClassSizes generateGridSizeClassSizes(double cols, 
 }
 
 - (NSUInteger)numberOfFreeSlots {
-	if(!self._atriaLocation || IsLocationRoot(self._atriaLocation)) {
+	if((!self._atriaLocation && !ARIModelIsInPlainFolder(self)) || IsLocationRoot(self._atriaLocation)) {
 		// This is done so that icons are not pushed off the page
 		return NSUIntegerMax;
 	}
